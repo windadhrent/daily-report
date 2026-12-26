@@ -1,7 +1,7 @@
 name: daily
 on:
   schedule:
-    - cron: "17 23 * * *"   # 台灣 07:17，GitHub 常會晚一些
+    - cron: "17 23 * * 0-4"   # 台灣週一到週五 07:17（UTC 前一天 23:17），GitHub 常會晚一些
   workflow_dispatch:
 permissions:
   contents: write
