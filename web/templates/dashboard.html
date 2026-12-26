@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晨報・存股</title>
+<link rel="icon" href="data:,">
+<script>
+{ const q = new URLSearchParams(location.search).get('theme');
+  if (q) localStorage.setItem('theme', q);
+  document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+</script>
+<style>
+:root{--bg:#f1f1f1;--card:#fff;--ink:#191919;--ink2:#5f5f5f;--line:#e7e7e7;--line2:#c2c2c2;--accent:#2370cd;--up:#dc3c3d;--down:#008a17;--bad:#c62f30;--soft:#f6f6f6;--grid:#eee;color-scheme:light}
+[data-theme=dark]{--bg:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#a4a4a4;--line:#303030;--line2:#474747;--accent:#338ced;--up:#eb6263;--down:#0aac23;--bad:#dc3c3d;--soft:#222;--grid:#2a2a2a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,"Microsoft JhengHei",sans-serif}
+a{color:var(--accent)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0;white-space:nowrap}
+small,.mut{color:var(--ink2);font-size:12px}
+.right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select,.btn{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:5px;padding:2px 9px;height:27px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:hover,.btn:hover{border-color:var(--accent)}
+button:disabled{opacity:.6;cursor:default}
+.btn.pri{border-color:var(--accent);color:var(--accent)}
+label.sw{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;color:var(--ink2);cursor:pointer}
+label.sw input{accent-color:var(--accent);margin:0}
+#msg{font-size:12.5px;color:var(--ink2)}
+#msg.err{color:var(--bad)}
+main{display:grid;grid-template-columns:380px minmax(0,1fr) 400px;gap:10px;padding:10px;height:calc(100vh - 42px)}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:0}
+.card h2{font-size:13.5px;margin:0 0 5px;display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}
+.grow{flex:1;display:flex;flex-direction:column}
+.scroll{overflow:auto;flex:1;min-height:0}
+.rule{border-radius:8px;padding:8px 12px;color:#fff}
+.rule .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rule b{font-size:22px;white-space:nowrap}
+.rule span{font-size:12.5px}
+.rule .alloc{margin-top:4px;font-size:13px;font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px}
+.metric{background:var(--soft);border-radius:6px;padding:3px 7px}
+.metric div{font-size:11px;color:var(--ink2)}
+.metric b{font-size:15.5px;font-variant-numeric:tabular-nums}
+.list{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.list>span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.hit{color:var(--bad)}
+.up{color:var(--up)}.down{color:var(--down)}
+.chartwrap{flex:1;min-height:0;position:relative}
+svg{width:100%;height:100%;display:block}
+.legend{font-size:11.5px;color:var(--ink2);display:flex;gap:10px;flex-wrap:wrap;font-weight:400}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:3px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td,th{padding:3px 4px;border-top:1px solid var(--line);text-align:right;font-weight:400;white-space:nowrap}
+th{color:var(--ink2);border-top:0;position:sticky;top:0;background:var(--card)}
+td:first-child,th:first-child{text-align:left}
+td.wrap{white-space:normal;text-align:left}
+.level{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.level b{font-size:22px;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.news a{display:block;color:var(--ink);text-decoration:none;padding:3px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.35}
+.news a:hover{color:var(--accent)}
+.news a small{display:block}
+.tabs{display:flex;gap:5px;align-items:center}
+.tabs button{border-radius:99px;height:22px;padding:0 9px;font-size:12px;color:var(--ink2)}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pane[hidden]{display:none}
+.notes p{margin:6px 0 0;font-size:12.5px;color:var(--ink2)}
+.notes b{color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.empty{color:var(--ink2);padding:10px 0}
+.warn{background:#fff4d9;color:#6b4a00;border-radius:6px;padding:4px 8px;font-size:12.5px}
+[data-theme=dark] .warn{background:#33270a;color:#fbd27a}
+@media (max-width:1150px){main{grid-template-columns:1fr;height:auto}.chartwrap{height:320px;flex:none}.grow{flex:none}.scroll{max-height:360px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>晨報・存股</h1>
+  <small>{% if report %}晨報 {{ report.generated_at[:16].replace("T", " ") }} 產生{% else %}還沒有晨報{% endif %}{% if position %} ・ TAIEX 最後收盤 {{ position.summary.as_of }}{% endif %}</small>
+  <div class="right">
+    <span id="msg"></span>
+    <button id="refresh" title="只重抓這頁有顯示的：大盤指數、資金水位、外資散戶期貨、台股族群；不發布、不寄信、不推 LINE">重新整理晨報</button>
+    <select id="history" title="歷史晨報（開新分頁）">
+      <option value="">歷史晨報</option>
+      {% for h in history %}<option value="{{ h.url }}">{{ h.date }}</option>{% endfor %}
+    </select>
+    <label class="sw" title="存股規則切換時推播 LINE"><input type="checkbox" id="notify" {% if notify %}checked{% endif %}>規則切換推 LINE</label>
+    <a class="btn" id="journal" href="/journal" title="每週績效 trend、每週 Bias、每日交易日誌">交易紀錄</a>
+    <button id="theme">深／淺色</button>
+    <a class="btn pri" id="back" href="http://127.0.0.1:8765/" target="autotrade">← 回康和自動交易</a>
+  </div>
+</header>
+<main>
+  <section class="col">
+    {% if position %}{% set s = position.summary %}
+    <div class="rule" style="background:{{ s.rule.color }}">
+      <div class="t"><b>存股{{ s.rule.label }}</b><span>{{ s.rule.desc }}</span></div>
+      {% if s.holding.allocation %}
+      <div class="alloc">
+        {% if s.holding.mode == "held" %}維持原持倉{% if s.holding.trigger_date %}（{{ s.holding.trigger_date }} 觸發）{% endif %}：{% else %}再平衡目標：{% endif %}
+        {% for sym, pct in s.holding.allocation.items() %}{{ {"00675L.TW": "正2", "00757.TW": "FANG+", "CASH": "現金"}.get(sym, sym) }} {{ "%.0f"|format(pct * 100) }}%{% if not loop.last %}／{% endif %}{% endfor %}
+      </div>
+      {% else %}<div class="alloc">只做 DCA，不調整交易部位</div>{% endif %}
+    </div>
+    {% if s.rule.special_action %}<div class="warn">注意：{{ s.rule.special_action }}</div>{% endif %}
+    <div class="card">
+      <div class="metrics">
+        <div class="metric"><div>TAIEX</div><b>{{ "{:,.0f}".format(s.taiex.price) }}</b></div>
+        <div class="metric"><div>200MA</div><b>{{ "{:,.0f}".format(s.taiex.ma200) }}</b></div>
+        <div class="metric"><div>52 週高</div><b>{{ "{:,.0f}".format(s.taiex.high_52w) }}</b></div>
+        <div class="metric"><div>回撤</div><b class="{{ 'down' if s.taiex.drawdown_pct < 0 else '' }}">{{ "%.1f"|format(s.taiex.drawdown_pct) }}%</b></div>
+      </div>
+      <div class="list">
+        {% for c in s.checks %}<span>{{ c.label }}</span><span class="{{ 'hit' if c.triggered else 'mut' }}">{% if c.triggered %}已觸發{% else %}未觸發{% if c.threshold %} 需 {{ "%.0f"|format(c.threshold) }}%{% endif %}{% endif %}</span>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <h2>本月 DCA <small>預算 {{ "{:,}".format(position.dca.budget_twd) }} 元</small></h2>
+      <div class="list">
+        {% for r in position.dca.instructions %}<span>{{ r.name }}（{{ r.symbol.replace(".TW", "") }}）</span><span>{{ "{:,.0f}".format(r.amount) }} 元・{% if r.units >= 1 %}約 {{ r.units }} 張{% else %}零股 {{ r.shares }} 股{% endif %}</span>{% endfor %}
+      </div>
+      {% if position.dca.special_note %}<div class="warn" style="margin-top:5px">{{ position.dca.special_note }}</div>{% endif %}
+    </div>
+    {% else %}
+    <div class="card"><h2>存股</h2><p class="empty">TAIEX 資料暫時抓不到：{{ error }}。稍後重新整理這頁。</p></div>
+    {% endif %}
+    <div class="card grow">
+      <h2><span class="tabs" data-tabs="rt"><button class="on" data-pane="rules">規則表</button><button data-pane="bt">規則回測</button></span>
+        <span class="tabs pane" data-of="rt" data-name="bt" hidden>
+          <select id="bt-year" style="height:22px;font-size:12px">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+          <label class="sw" title="連續 3 個交易日出現同一信號才切換，過濾假突破"><input type="checkbox" id="bt-filter" checked>3 日確認</label>
+        </span>
+      </h2>
+      <div class="pane scroll" data-of="rt" data-name="rules">
+        <table>
+          <tr><th>規則</th><th style="text-align:left">觸發條件</th><th title="00675L 台灣正2／00757 統一FANG+／現金（交易部位）">正2／FANG+<br>／現金</th></tr>
+          {% for r in rules %}
+          <tr><td><span class="dot" style="background:{{ rule_colors[r.key] }}"></span>{{ r.label }}</td><td class="wrap">{{ r.desc.split(" — ")[1] if " — " in r.desc else r.desc }}</td><td>{% if r.alloc %}{{ r.alloc[0] }}/{{ r.alloc[1] }}/{{ r.alloc[2] }}{% else %}—{% endif %}</td></tr>
+          {% endfor %}
+        </table>
+        <div class="notes">
+          <p><b>DCA：</b>多頭到規則三都是 006208 富邦台50／009811 統一美國50 每月各 50%；規則四出清 006208，DCA 改成 00675L＋00757 各 50%。</p>
+          {% for title, text in notes %}<p><b>{{ title }}：</b>{{ text }}</p>{% endfor %}
+        </div>
+      </div>
+      <div class="pane scroll" data-of="rt" data-name="bt" hidden>
+        <div class="mut" id="bt-count"></div>
+        <table id="bt-table"></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="card grow">
+      <h2>加權指數 K 線（近 150 交易日）
+        <span class="legend"><span style="color:#f08a00">— 200MA</span><span style="color:#7a5cff">┄ 52 週高點</span><span>紅漲綠跌・底色＝當時規則</span></span>
+      </h2>
+      <div class="legend" style="margin-bottom:3px">{% for k, lab in rule_labels.items() %}<span><i style="background:{{ rule_colors[k] }}"></i>{{ lab }}</span>{% endfor %}</div>
+      <div class="chartwrap">{% if position %}<svg id="k"></svg>{% else %}<p class="empty">沒有資料</p>{% endif %}</div>
+    </div>
+    {% if report %}
+    <div class="two">
+      <div class="card">
+        <h2>大盤 MA 多空</h2>
+        <table>
+          <tr><th></th><th>收盤</th><th>漲跌</th><th>短</th><th>中</th><th>長</th></tr>
+          {% for m in report.markets %}
+          <tr><td>{{ m.name }}</td>
+          {% if m.price is not none %}
+            <td>{{ "{:,.0f}".format(m.price) }}</td><td class="{{ 'up' if m.change_pct >= 0 else 'down' }}">{{ "%+.2f"|format(m.change_pct) }}%</td>
+            {% for k in ["short", "medium", "long"] %}<td class="{{ 'up' if m.signal and m.signal[k] == '多' else 'down' }}">{{ m.signal[k] if m.signal else '' }}</td>{% endfor %}
+          {% else %}<td colspan="5" class="mut">資料取得失敗</td>{% endif %}
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      <div class="card">
+        <h2>建議資金水位</h2>
+        {% if report.strategy %}
+        <div class="level"><b style="color:{{ report.strategy.color }}">{{ report.strategy.level_text }}</b><span>{{ report.strategy.strategy }}</span></div>
+        <p class="mut" style="margin:5px 0 0">{{ report.strategy.hedge }}</p>
+        {% else %}<p class="empty">無資料</p>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="col">
+    {% if report %}{% set w = report.wantgoo or {} %}
+    <div class="card grow">
+      <h2>台股外資散戶期貨觀察 {% if w.futures %}<small>{{ w.futures[0].date[5:] }}</small>{% endif %}</h2>
+      <div class="scroll">
+      <div class="list">
+        {% if w.three_inst %}{% set ti = w.three_inst %}
+        <span>三大法人買賣超</span><span class="{{ 'up' if ti.total >= 0 else 'down' }}"><b>{{ "%+.2f"|format(ti.total) }} 億</b></span>
+        <span class="mut">　外資／投信／自營</span><span class="mut"><span class="{{ 'up' if ti.foreign >= 0 else 'down' }}">{{ "%+.2f"|format(ti.foreign) }}</span>／<span class="{{ 'up' if ti.trust >= 0 else 'down' }}">{{ "%+.2f"|format(ti.trust) }}</span>／<span class="{{ 'up' if ti.dealer >= 0 else 'down' }}">{{ "%+.2f"|format(ti.dealer) }}</span></span>
+        {% endif %}
+        {% if w.margin %}
+        <span>融資餘額</span><span>{{ "{:,.2f}".format(w.margin.balance) }} 億 <small class="{{ 'up' if w.margin.change >= 0 else 'down' }}">({{ "%+.2f"|format(w.margin.change) }})</small></span>
+        {% endif %}
+        {% if w.pc_ratio %}
+        <span>P/C Ratio（未平倉）</span><span class="{{ 'up' if w.pc_ratio.ratio > 100 else 'down' }}">{{ "%.2f"|format(w.pc_ratio.ratio) }}% <small>{{ '偏多' if w.pc_ratio.ratio > 100 else '偏空' }}</small></span>
+        {% endif %}
+        {% for key, lab in [("retail_wmt", "小台散戶多空比"), ("retail_wtm", "微台散戶多空比")] %}{% if w[key] %}{% set rt = w[key] %}
+        <span>{{ lab }}</span><span class="{{ 'up' if rt.ratio > 0 else 'down' }}">{{ "%+.2f"|format(rt.ratio) }}% <small>{{ '偏多，留意賣壓' if rt.ratio > 0 else '偏空，可能支撐' }}</small></span>
+        <span class="mut">　做多／做空（口）</span><span class="mut">{{ "{:,}".format(rt.long) }}／{{ "{:,}".format(rt.short) }}</span>
+        {% endif %}{% endfor %}
+      </div>
+      {% if w.futures %}
+      <table style="margin-top:8px">
+        <tr><th>外資期貨未平倉</th><th class="up">多方（口）</th><th class="down">空方（口）</th><th>淨多空</th></tr>
+        {% for f in w.futures %}
+        <tr><td>{{ f.date[5:] }}</td>
+          <td>{{ "{:,}".format(f.long) }}<br>{% if f.long_chg is not none %}<small class="{{ 'up' if f.long_chg >= 0 else 'down' }}">{{ "{:+,}".format(f.long_chg) }}</small>{% endif %}</td>
+          <td>{{ "{:,}".format(f.short) }}<br>{% if f.short_chg is not none %}<small class="{{ 'down' if f.short_chg >= 0 else 'up' }}">{{ "{:+,}".format(f.short_chg) }}</small>{% endif %}</td>
+          <td class="{{ 'up' if f.net >= 0 else 'down' }}"><b>{{ "{:,}".format(f.net) }}</b><br>{% if f.net_chg is not none %}<small>{{ "{:+,}".format(f.net_chg) }}</small>{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+      {% if not w.three_inst and not w.futures %}<p class="empty">這次晨報沒抓到期貨資料{% if w._error %}：{{ w._error }}{% endif %}</p>{% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <h2>族群漲跌幅 <small>台股前五</small></h2>
+      <div class="two">
+        <div class="list">{% for x in report.sectors.tw_top %}<span>{{ x.name }}</span><span class="{{ 'up' if x.change >= 0 else 'down' }}">{{ "%+.2f"|format(x.change) }}%</span>{% else %}<span class="mut">無資料</span><span></span>{% endfor %}</div>
+        <div class="list">{% for x in report.sectors.tw_bottom %}<span>{{ x.name }}</span><span class="{{ 'up' if x.change > 0 else 'down' }}">{{ "%+.2f"|format(x.change) }}%</span>{% else %}<span class="mut">無資料</span><span></span>{% endfor %}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card grow"><p class="empty">還沒有晨報，按上面「重新整理晨報」產生（約 1～2 分鐘）。</p></div>
+    {% endif %}
+  </section>
+</main>
+
+<script>
+{
+const K = {{ chart_json | safe }};
+const COLORS = {{ rule_colors | tojson }};
+const LABELS = {{ rule_labels | tojson }};
+const $ = s => document.querySelector(s);
+const msg = (t, err) => { const m = $('#msg'); m.textContent = t || ''; m.className = err ? 'err' : ''; };
+
+// 回康和自動交易：同一台主機的 8765
+$('#back').href = `${location.protocol}//${location.hostname}:8765/`;
+
+$('#theme').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); draw();
+};
+
+document.querySelectorAll('[data-tabs]').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+  g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll(`.pane[data-of="${g.dataset.tabs}"]`).forEach(p => p.hidden = p.dataset.name !== b.dataset.pane);
+}));
+
+$('#history').onchange = e => { if (e.target.value) window.open(e.target.value, '_blank', 'noopener'); e.target.value = ''; };
+
+$('#notify').onchange = async e => {
+  try {
+    const r = await fetch('/dashboard/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: e.target.checked }) });
+    if (!r.ok) throw new Error(r.status);
+    msg(e.target.checked ? '存股規則切換會推 LINE' : '存股規則切換不推 LINE');
+  } catch (err) { e.target.checked = !e.target.checked; msg('設定失敗：' + err.message, true); }
+};
+
+$('#refresh').onclick = async () => {
+  const b = $('#refresh'); b.disabled = true; msg('開始產生晨報…');
+  try {
+    const { job_id } = await (await fetch('/dashboard/refresh', { method: 'POST' })).json();
+    for (;;) {
+      await new Promise(r => setTimeout(r, 2000));
+      const j = await (await fetch('/dashboard/refresh/' + job_id)).json();
+      if (j.status === 'done') { msg('完成，重新載入'); location.reload(); return; }
+      if (j.status === 'failed' || j.status === 'missing') throw new Error(j.error || '工作不見了');
+      msg(j.message || '產生中…');
+    }
+  } catch (err) { msg('晨報產生失敗：' + err.message, true); b.disabled = false; }
+};
+
+// ---------- 規則回測 ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function loadBt() {
+  const y = $('#bt-year').value, f = $('#bt-filter').checked;
+  $('#bt-count').textContent = '讀取中…';
+  try {
+    const r = await fetch(`/dashboard/backtest?year=${y}&filter=${f}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    showBt(d);
+  } catch (err) { $('#bt-count').textContent = '讀不到：' + err.message; $('#bt-table').innerHTML = ''; }
+}
+function showBt(d) {
+  $('#bt-count').textContent = `${d.year} 年：原始切換 ${d.raw} 次，3 日確認後 ${d.filtered} 次（下表是${d.filter ? '確認後' : '原始'}）`;
+  $('#bt-table').innerHTML = '<tr><th>日期</th><th style="text-align:left">切換</th><th>TAIEX</th><th>回撤</th><th style="text-align:left">操作／目標配置</th></tr>' +
+    (d.rows.length ? d.rows.map(t => `<tr><td>${t.date.slice(5)}</td><td style="text-align:left">${esc(t.from)}→${esc(t.to)}</td><td>${t.taiex.toLocaleString()}</td><td class="down">${t.dd}%</td><td class="wrap">${esc(t.action)}${t.allocation === '維持持倉' ? '' : '<br><small>' + esc(t.allocation) + '</small>'}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="mut">這一年沒有切換</td></tr>');
+}
+$('#bt-year').onchange = $('#bt-filter').onchange = loadBt;
+{% if position %}showBt({{ position.backtest | tojson }});{% endif %}
+
+// ---------- K 線 ----------
+const svg = $('#k');
+function draw() {
+  if (!svg || !K) return;
+  const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+  const W = svg.clientWidth || 800, H = svg.clientHeight || 400, padR = 54, padT = 6, padB = 18;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const c = K.candles, ma = K.ma200;
+  let lo = Infinity, hi = K.high_52w;
+  c.forEach(b => { lo = Math.min(lo, b[3]); hi = Math.max(hi, b[2]); });
+  ma.forEach(m => { if (m) { lo = Math.min(lo, m); hi = Math.max(hi, m); } });
+  const r = hi - lo || Math.max(1, hi * .01); lo -= r * .03; hi += r * .03;  // 全部同價時也不要除以 0
+  const n = c.length, cw = (W - padR) / n, x = i => i * cw + cw / 2, y = p => padT + (hi - p) / (hi - lo) * (H - padT - padB);
+  let g = '';
+  K.bands.forEach(([a, b, k]) => { g += `<rect x="${a * cw}" y="${padT}" width="${(b - a + 1) * cw}" height="${H - padT - padB}" fill="${COLORS[k]}" opacity="${k === 'bull' ? .06 : .13}"><title>${LABELS[k]}：${c[a][0]} ～ ${c[b][0]}</title></rect>`; });
+  for (let t = 0; t <= 4; t++) { const p = lo + (hi - lo) * t / 4; g += `<line x1="0" x2="${W - padR}" y1="${y(p)}" y2="${y(p)}" stroke="${v('--grid')}"/><text x="${W - padR + 4}" y="${y(p) + 4}" font-size="11" fill="${v('--ink2')}">${Math.round(p).toLocaleString()}</text>`; }
+  const step = Math.ceil(n / 6);
+  for (let i = 0; i < n; i += step) g += `<text x="${x(i)}" y="${H - 4}" font-size="10.5" fill="${v('--ink2')}" text-anchor="${i ? 'middle' : 'start'}">${c[i][0].slice(5)}</text>`;
+  g += `<text x="${W - padR}" y="${H - 4}" font-size="10.5" fill="${v('--ink2')}" text-anchor="end">${c[n - 1][0].slice(5)}</text>`;
+  c.forEach((b, i) => {
+    const col = b[4] >= b[1] ? v('--up') : v('--down');
+    g += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${col}"/>`;
+    g += `<rect x="${x(i) - cw * .35}" y="${y(Math.max(b[1], b[4]))}" width="${Math.max(1.5, cw * .7)}" height="${Math.max(1, Math.abs(y(b[1]) - y(b[4])))}" fill="${col}"><title>${b[0]} 開 ${b[1]} 高 ${b[2]} 低 ${b[3]} 收 ${b[4]}</title></rect>`;
+  });
+  let d = ''; ma.forEach((m, i) => { if (m) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(m).toFixed(1); });
+  g += `<path d="${d}" fill="none" stroke="#f08a00" stroke-width="1.6"/>`;
+  g += `<line x1="0" x2="${W - padR}" y1="${y(K.high_52w)}" y2="${y(K.high_52w)}" stroke="#7a5cff" stroke-dasharray="5 4"/>`;
+  g += `<text x="4" y="${y(K.high_52w) - 3}" font-size="11" fill="#7a5cff">52 週高 ${K.high_52w.toLocaleString()}</text>`;
+  svg.innerHTML = g;
+}
+if (svg) new ResizeObserver(draw).observe(svg);
+}
+</script>
+</body>
+</html>

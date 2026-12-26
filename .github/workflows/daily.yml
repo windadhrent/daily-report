@@ -1,0 +1,57 @@
+name: daily
+on:
+  schedule:
+    - cron: "17 23 * * *"   # 台灣 07:17，GitHub 常會晚一些
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: daily
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Taipei
+      PYTHONIOENCODING: utf-8
+      HAS_LINE: ${{ secrets.LINE_CHANNEL_TOKEN != '' && secrets.LINE_USER_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - name: 安裝
+        run: |
+          pip install -q -r requirements.txt
+          playwright install --with-deps chromium
+          sudo apt-get install -y -q fonts-noto-cjk
+      - name: 取回昨天的狀態
+        run: |
+          if git fetch -q --depth 1 origin img; then git archive FETCH_HEAD | tar -x -C "$(mkdir -p old && echo old)"; cp old/state/*.json state/; fi
+      - name: 產生日報
+        run: python daily.py make
+      - name: 放上圖片（保留 30 天）
+        run: |
+          name=$(date +%Y%m%d-%H%M)
+          mkdir -p old/img old/state
+          cp out/daily.png "old/img/$name.png"; cp out/preview.jpg "old/img/$name.jpg"; cp state/*.json old/state/
+          ls old/img/*.png | sort | head -n -30 | while read -r f; do rm -f "$f" "${f%.png}.jpg"; done
+          cd old
+          git init -q -b img
+          git config user.name daily-bot
+          git config user.email daily-bot@users.noreply.github.com
+          git add -A && git commit -q -m "$name"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" img
+          echo "URL=https://raw.githubusercontent.com/${{ github.repository }}/img/img/$name" >> "$GITHUB_ENV"
+      - name: LINE 傳圖
+        if: env.HAS_LINE == 'true'
+        env:
+          LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: |
+          for i in 1 2 3 4 5 6; do curl -sfI "$URL.png" >/dev/null && break; sleep 5; done
+          python daily.py send "$URL.png" "$URL.jpg"
+      - name: 失敗通知
+        if: failure() && env.HAS_LINE == 'true'
+        env:
+          LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: python daily.py alert

@@ -1,0 +1,9 @@
+.env
+data/
+out/
+__pycache__/
+*.pyc
+*cookies*
+token.json
+credentials.json
+versions/
