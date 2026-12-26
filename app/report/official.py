@@ -11,6 +11,8 @@ from pathlib import Path
 import requests
 
 TAIFEX = "https://openapi.taifex.com.tw/v1/"
+FINMIND = ("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanFuturesInstitutionalInvestors"
+           "&data_id=TX&start_date={a}&end_date={b}")
 URLS = {
     "inst": "https://www.twse.com.tw/rwd/zh/fund/BFI82U?response=json&type=day",
     "margin": "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?response=json&selectType=MS",
@@ -90,6 +92,19 @@ def retail(fut, daily, name: str, code: str) -> dict:
     return {"long": lo, "short": sh, "ratio": round((lo - sh) / oi * 100, 2)}
 
 
+def lacking(days: list[str], history: dict) -> list[str]:
+    """表格 5 天加上算增減要用的前一天，哪幾個交易日還沒有。最新一天由期交所提供，不算。"""
+    return [d for d in sorted(days, reverse=True)[1:6] if d not in history]
+
+
+def backfill(rows: list[dict], need: list[str], history: dict) -> None:
+    """期交所公開資料只給最新一天，漏掉的交易日用 FinMind 補；已經有的不覆蓋。"""
+    for r in rows:
+        d = r["date"].replace("-", "")
+        if d in need and r["institutional_investors"].startswith("外資"):
+            history[d] = [int(r["long_open_interest_balance_volume"]), int(r["short_open_interest_balance_volume"])]
+
+
 def build(raw: dict, history: dict) -> dict:
     days = [r["Date"] for r in raw.get("pc") or []]
     jobs = {
@@ -116,6 +131,14 @@ def fetch(history_file: Path) -> dict:
         history = json.loads(history_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         history = {}
+    need = lacking([r["Date"] for r in raw["pc"] or []], history)
+    if need:
+        a, b = min(need), max(need)
+        got = _get(FINMIND.format(a=f"{a[:4]}-{a[4:6]}-{a[6:]}", b=f"{b[:4]}-{b[4:6]}-{b[6:]}")) or {}
+        try:
+            backfill(got.get("data") or [], need, history)
+        except (KeyError, TypeError, ValueError) as exc:
+            print("補不到前幾天", type(exc).__name__, flush=True)
     out = build(raw, history)
     history_file.parent.mkdir(exist_ok=True)
     history_file.write_text(json.dumps(history), encoding="utf-8")

@@ -29,6 +29,16 @@ class Official(unittest.TestCase):
         r = o.futures(row, days, h)[0]
         self.assertEqual((r["long_chg"], r["short_chg"], r["net"], r["net_chg"]), (5, 20, -120, -15))
 
+    def test_backfill_only_missing(self):
+        h = {"20261222": [1, 2]}
+        days = ["20261224", "20261223", "20261222"]
+        need = o.lacking(days, h)
+        self.assertEqual(need, ["20261223"])
+        row = {"institutional_investors": "外資", "long_open_interest_balance_volume": 6379, "short_open_interest_balance_volume": 104982}
+        o.backfill([{**row, "date": "2026-12-22"}, {**row, "date": "2026-12-23"},
+                    {**row, "date": "2026-12-23", "institutional_investors": "投信"}], need, h)
+        self.assertEqual(h, {"20261222": [1, 2], "20261223": [6379, 104982]})
+
     def test_retail(self):
         f = [fut("微型臺指期貨", w, a, b) for w, a, b in (("自營商", 10, 40), ("投信", 0, 0), ("外資及陸資", 20, 5))]
         d = [{"Date": "20261224", "Contract": "TMF", "TradingSession": s, "ContractMonth(Week)": m, "OpenInterest": v}
