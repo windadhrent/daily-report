@@ -20,7 +20,8 @@ PORT = 8011
 
 # 和電腦畫面一樣的橫式單頁；靜態圖用不到的按鈕拿掉
 WIDTH, HEIGHT = 1536, 864
-CSS = "header .right,#msg{display:none!important}"
+CSS = ("header .right,#msg{display:none!important}"
+       ".notes p{margin-top:4px!important;font-size:12px!important;line-height:1.36}")  # 雲端字型較高，留一點空間才不會切到
 # 有捲軸、會被切掉的區塊（截圖看不到下半部）
 CUT = """() => [...document.querySelectorAll('main .scroll, main .card, main .col')]
   .filter(e => e.offsetParent && e.scrollHeight > e.clientHeight + 2)
