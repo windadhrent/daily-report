@@ -1,13 +1,43 @@
 name: daily
 on:
   schedule:
-    - cron: "17 23 * * 0-4"   # 台灣週一到週五 07:17（UTC 前一天 23:17），GitHub 常會晚一些
+    # GitHub 的排程常晚 3～5 小時，所以半夜就先排，早到的等到 07:55 才做。台灣週一到週五（UTC 是前一天）
+    - cron: "17 18 * * 0-4"   # 台灣 02:17
+    - cron: "17 21 * * 0-4"   # 台灣 05:17，備用；今天發過就不再發
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 concurrency: daily
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      go: ${{ steps.today.outputs.go }}
+    steps:
+      - name: 今天發過就不再發，還沒 07:55 就等（手動執行的馬上做）
+        id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: Asia/Taipei
+        run: |
+          go=yes
+          if [ "${{ github.event_name }}" = schedule ]; then
+            since=$(date -u -d "$(date +%F) 00:00 +0800" +%Y-%m-%dT%H:%M:%SZ)
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?status=success&created=%3E%3D$since" --jq .total_count) || n=0
+            echo "現在 $(date '+%F %T')，今天發過 $n 次"
+            if [ "$n" -gt 0 ]; then
+              go=no
+            else
+              wait=$(( $(date -d "$(date +%F) 07:55" +%s) - $(date +%s) ))
+              if [ "$wait" -gt 0 ]; then echo "等 $wait 秒"; sleep "$wait"; fi
+            fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
   daily:
+    needs: check
+    if: needs.check.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
